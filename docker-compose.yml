@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.21
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - xpack.security.enabled=false
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    networks:
+      - socnet
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+
+  cassandra:
+    image: cassandra:3.11
+    container_name: cassandra
+    volumes:
+      - cassandradata:/var/lib/cassandra
+    networks:
+      - socnet
+
+  cortex:
+    image: thehiveproject/cortex:latest
+    container_name: cortex
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      - CORTEX_ELASTICSEARCH_URL=http://elasticsearch:9200
+      - CORTEX_ANALYZERS_AUTOUPDATE=false
+      - CORTEX_CONNECTORS_AUTOUPDATE=false
+      - CORTEX_ANALYZERS_PATH=/opt/cortex/custom_analyzers
+      - CORTEX_SECRET=${CORTEX_SECRET}
+    volumes:
+      - cortexdata:/opt/cortex/data
+      - ./analyzers:/opt/cortex/custom_analyzers
+    ports:
+      - "9002:9001"
+    networks:
+      - socnet
+
+  thehive:
+    image: strangebee/thehive:5.2.7
+    container_name: thehive
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      cassandra:
+        condition: service_started
+    ports:
+      - "9000:9000"
+    environment:
+      - ELASTICSEARCH_HOST=elasticsearch
+      - CASSANDRA_HOSTS=cassandra
+      - SECRET=${THEHIVE_SECRET}
+      - CORTEX_URL=http://cortex:9001
+      - CORTEX_KEY=${CORTEX_API_KEY}
+    volumes:
+      - thehivedata:/opt/thehive/data
+    networks:
+      - socnet
+
+volumes:
+  esdata:
+  cassandradata:
+  cortexdata:
+  thehivedata:
+
+networks:
+  socnet:
+    driver: bridge
