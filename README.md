@@ -1,5 +1,3 @@
-
-
 # 🛡️ Automated SOC/SOAR Lab: TheHive 5 & Cortex Integration
 
 A production-ready Security Operations Center (SOC) and SOAR lab featuring automated threat intelligence enrichment and real-time Slack alerting.
@@ -67,14 +65,16 @@ Unlike basic “out-of-the-box” setups, this lab required solving **common but
 
 ---
 
-## 📊 Deployment Matrix
+## 📊 Deployment Matrix (Actual Host Ports)
 
-| Component        | Port | Purpose |
-|------------------|------|---------|
-| TheHive          | 9000 | Incident Response UI |
-| Cortex           | 9002 | Automation Engine |
-| Elasticsearch    | 9200 | Search & Metadata |
-| Cassandra        | 9042 | Case Storage |
+Your current docker-compose port mappings are:
+
+| Component        | Host Port | Container Port | Purpose |
+|------------------|----------:|---------------:|---------|
+| TheHive          | 9003      | 9000           | Incident Response UI |
+| Cortex           | 9002      | 9001           | Automation Engine |
+| Elasticsearch    | 9201      | 9200           | Search & Metadata |
+| Cassandra        | internal  | 9042           | Case DB (Docker network only) |
 
 ---
 
@@ -98,8 +98,8 @@ sudo mkdir -p /tmp/cortex-jobs
 sudo chmod 777 /tmp/cortex-jobs
 
 # 2. Clone the repository
-git clone https://github.com/yourusername/automated-soc-soar-lab.git
-cd automated-soc-soar-lab
+git clone https://github.com/Mamurhomu/Automated-SOC-SOAR-Lab.git
+cd Automated-SOC-SOAR-Lab
 
 # 3. Configure environment variables
 cp .env.example .env
@@ -110,139 +110,131 @@ docker-compose up -d
 
 # 5. Verify services
 docker-compose ps
-````
 
----
 
-## ⚙️ Configuration
-
-### 1. Environment Variables
+⚙️ Configuration
+1. Environment Variables
 
 Generate secure secrets:
 
-```bash
 openssl rand -base64 32
-```
 
-Populate `.env` with:
 
-* API keys
-* Secrets
-* Slack webhook URL
+Populate .env with:
 
----
+API keys
 
-### 2. Cortex Configuration
+Secrets
 
-1. Access Cortex: `http://localhost:9002`
-2. Complete initial setup
-3. Navigate to **Organization → API Keys**
-4. Generate a new API key
-5. Save the key for TheHive integration
+Slack webhook URL
 
----
+2. Cortex Configuration
 
-### 3. TheHive Configuration
+Access Cortex: http://localhost:9002
 
-1. Access TheHive: `http://localhost:9000`
-2. Login:
+Complete initial setup
 
-   * **User:** `admin@thehive.local`
-   * **Password:** `secret`
-3. **Change the admin password immediately**
-4. Navigate to **Admin → Connectors**
-5. Add Cortex connector:
+Navigate to Organization → API Keys
 
-   * Name: `cortex-local`
-   * URL: `http://cortex:9001`
-   * API Key: *(from Cortex)*
+Generate a new API key
 
----
+Save the key for TheHive integration
 
-### 4. Slack Integration
+3. TheHive Configuration
 
-1. Create a Slack App
-2. Enable Incoming Webhooks
-3. Copy webhook URL
-4. Update `.env`:
+Access TheHive: http://localhost:9003
 
-   ```env
-   SLACK_WEBHOOK_URL=https://hooks.slack.com/services/XXX/YYY/ZZZ
-   ```
-5. Test responder with a sample alert
+Login:
 
----
+User: admin@thehive.local
 
-## 🧪 Verified Workflows (Proof of Concept)
+Password: secret
 
-✅ VirusTotal analyzer enriches observables in TheHive
-✅ AbuseIPDB reputation checks execute successfully
-✅ Slack responder auto-creates case-specific channels
-✅ Cortex workers spawn and terminate dynamically
-✅ Full pipeline: Observable → Analysis → Notification
+Change the admin password immediately
 
----
+Navigate to Admin → Connectors
 
-## 🐛 Troubleshooting Log
+Add Cortex connector:
 
-| Issue                    | Resolution                                                  |
-| ------------------------ | ----------------------------------------------------------- |
-| Worker cannot be run     | Fixed Docker socket permissions and volume mappings         |
-| JSONDecodeError (char 0) | Ensured `/tmp/cortex-jobs` was shared across all containers |
-| Authentication failures  | Regenerated API keys and revalidated connectors             |
-| Cassandra startup delay  | Added health checks and service dependencies                |
+Name: cortex-local
 
----
+URL: http://cortex:9001
 
-## 📈 Monitoring & Maintenance
+API Key: (from Cortex)
 
-### Operational Commands
+4. Slack Integration
 
-```bash
-# View logs
-docker-compose logs -f
+Create a Slack App
 
-# Monitor resource usage
-docker stats
+Enable Incoming Webhooks
 
-# Service status
-docker-compose ps
-```
+Copy webhook URL
 
----
+Update .env:
 
-### Backup & Updates
+SLACK_WEBHOOK_URL=https://hooks.slack.com/services/XXX/YYY/ZZZ
 
-```bash
-# Backup data
-./scripts/backup.sh
 
-# Update images
-docker-compose pull
-docker-compose up -d
-```
+Test responder with a sample alert
 
----
+🩺 Health Check
 
-## 🔐 Security Considerations
+This repo includes a health check script that validates:
 
-* All services run in an isolated Docker network
-* Secrets stored using environment variables
-* Role-based access control in TheHive
-* Internal service-to-service communication only
+Running containers
 
-> ⚠️ **Docker Socket Warning**
-> Mounting `/var/run/docker.sock` grants elevated privileges.
-> In production, Cortex workers should be isolated on a dedicated host or hardened execution environment.
+Host-exposed service ports
 
----
+Cassandra cluster health (internal Docker network)
 
-## 🏗️ Architecture Overview
+Run:
 
-```
+./scripts/healthcheck.sh
+
+📸 Screenshots (Evidence)
+
+Add your images using a /screenshots/ folder (recommended).
+If your screenshots are in the repo root, adjust the paths below.
+
+TheHive Case & Observable
+screenshots-thehive-case-observable.png
+
+Cortex Analyzer Result
+screenshots-cortex-analyzer-result.png
+
+Slack Automated Alert
+screenshots-slack-auto-alert.png
+
+Docker Worker Containers
+screenshots-docker-workers.png
+
+Health Check Output
+screenshots-healthcheck-output.png
+
+🐛 Troubleshooting Log
+Issue	Resolution
+Worker cannot be run	Fixed Docker socket permissions and volume mappings
+JSONDecodeError (char 0)	Ensured /tmp/cortex-jobs was shared across all containers
+Authentication failures	Regenerated API keys and revalidated connectors
+Cassandra startup delay	Added health checks and service dependencies
+🔐 Security Considerations
+
+All services run in an isolated Docker network
+
+Secrets stored using environment variables
+
+Role-based access control in TheHive
+
+Internal service-to-service communication only
+
+⚠️ Docker Socket Warning
+Mounting /var/run/docker.sock grants elevated privileges.
+In production, isolate Cortex workers on a dedicated host or hardened execution environment.
+
+🏗️ Architecture Overview
 ┌─────────────────────────────────────────┐
 │           External Access               │
-│           (Port 80/443)                 │
+│        Browser (HTTPS) / Analyst        │
 └───────────────┬─────────────────────────┘
                 │
         ┌───────▼───────┐
@@ -252,7 +244,7 @@ docker-compose up -d
             │       │
     ┌───────▼──┐ ┌──▼───────┐
     │  TheHive │ │  Cortex  │
-    │  :9000   │ │  :9002   │
+    │  :9000   │ │  :9001   │
     └──────┬───┘ └──────────┘
            │
     ┌──────▼─────────────────┐
@@ -264,59 +256,23 @@ docker-compose up -d
     │  Cassandra  │
     │    :9042    │
     └─────────────┘
-```
 
----
-
-## 👨‍💻 Role Alignment
+👨‍💻 Role Alignment
 
 This project aligns with responsibilities commonly found in:
 
-* SOC Analyst (Tier 2)
-* Security Automation / SOAR Engineer
-* Detection & Response Engineer
-* Blue Team / Incident Response Engineer
+SOC Analyst (Tier 2)
 
----
+Security Automation / SOAR Engineer
 
-## 🤝 Contributing
+Detection & Response Engineer
 
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to your branch
-5. Open a Pull Request
+Blue Team / Incident Response Engineer
 
----
+📝 License
 
-## 📝 License
+MIT License – see LICENSE
 
-MIT License – see [LICENSE](LICENSE)
-
----
-
-## 🙏 Acknowledgments
-
-* TheHive Project & StrangeBee
-* Cortex development team
-* Elasticsearch & Cassandra communities
-
----
-
-## ⚠️ Important Notes
-
-This lab was built to demonstrate **SOAR automation, SOC engineering, and real-world troubleshooting**.
-
-For production deployments:
-
-1. Enable TLS/SSL
-2. Implement DR and backup strategies
-3. Add monitoring and alerting
-4. Conduct regular security audits
-
----
-
-**Last Updated:** January 2026
-**Tested With:** Docker 20.10+, Docker Compose 2.0+
-**Project Status:** Production-Ready Lab Environment
-
+Last Updated: January 2026
+Tested With: Docker 20.10+, Docker Compose 2.0+
+Project Status: Production-Ready Lab Environment
